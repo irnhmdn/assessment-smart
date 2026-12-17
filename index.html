@@ -1,0 +1,454 @@
+ <!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Smart Assessment SMP QLP Rabbani</title>
+
+    <!-- Meta Tag Preview Link WhatsApp & Media Sosial (Open Graph & Twitter Card) -->
+    <meta name="description" content="Portal Ujian Digital Smart Assessment SMP QLP Rabbani Bandung">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Smart Assessment SMP QLP Rabbani">
+    <meta property="og:description" content="Portal Ujian Digital Smart Assessment SMP QLP Rabbani Bandung">
+    <meta property="og:image" content="https://res.cloudinary.com/bzkdh6h1/image/upload/f_auto,q_auto/v1795053130/cmi87s4fw1fyv7w1v7m3.jpg">
+    <meta property="og:image:secure_url" content="https://res.cloudinary.com/bzkdh6h1/image/upload/f_auto,q_auto/v1795053130/cmi87s4fw1fyv7w1v7m3.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Smart Assessment SMP QLP Rabbani">
+    <meta name="twitter:description" content="Portal Ujian Digital Smart Assessment SMP QLP Rabbani Bandung">
+    <meta name="twitter:image" content="https://res.cloudinary.com/bzkdh6h1/image/upload/f_auto,q_auto/v1795053130/cmi87s4fw1fyv7w1v7m3.jpg">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style> body { font-family: 'Inter', sans-serif; } </style>
+</head>
+<body class="bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 min-h-screen flex flex-col justify-center p-4 antialiased">
+
+    <!-- ========================================================= -->
+    <!-- LAYAR 1: GERBANG LOGIN SISWA (NIS + PIN 6 DIGIT)          -->
+    <!-- ========================================================= -->
+    <div id="layarLoginSiswa" class="max-w-md w-full mx-auto bg-white rounded-3xl shadow-2xl overflow-hidden border border-white/10">
+        <!-- Header Identitas Sekolah -->
+        <div class="bg-gradient-to-r from-[#1e3a8a] to-blue-800 p-6 sm:p-7 text-center text-white relative">
+            <div class="mx-auto w-20 h-20 bg-white rounded-full p-2 shadow-xl mb-3 flex items-center justify-center border-4 border-blue-200/30">
+                <img src="logosmp.jpg" alt="Logo SMP Rabbani" class="w-full h-full object-contain rounded-full">
+            </div>
+            <h1 class="text-xl font-black tracking-wider uppercase">SMART ASSESSMENT</h1>
+            <p class="text-blue-200 text-xs font-semibold tracking-widest mt-1">SMP QLP RABBANI BANDUNG</p>
+        </div>
+
+        <!-- Form Login Siswa -->
+        <div class="p-6 sm:p-7">
+            <form onsubmit="prosesLoginSiswa(event)" class="space-y-4">
+                <div>
+                    <label class="block text-[11px] font-extrabold text-gray-500 uppercase tracking-wider mb-1">Nomor Induk Siswa (NIS)</label>
+                    <input type="text" id="inputNis" required autocomplete="off" inputmode="numeric" class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-3.5 text-base sm:text-sm font-bold text-gray-800 outline-none focus:border-blue-700 focus:bg-white transition" placeholder="Masukkan NIS Anda">
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-extrabold text-gray-500 uppercase tracking-wider mb-1">PIN Login (6 Digit)</label>
+                    <input type="password" id="inputPin" required maxlength="6" autocomplete="off" inputmode="numeric" class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-3.5 text-base sm:text-sm font-black tracking-[0.35em] text-blue-900 outline-none focus:border-blue-700 focus:bg-white transition" placeholder="••••••">
+                </div>
+
+                <button type="submit" id="btnMasukPortal" class="w-full bg-gradient-to-r from-[#1e3a8a] to-blue-700 hover:from-blue-900 hover:to-blue-800 text-white font-black text-xs uppercase tracking-wider py-4 rounded-xl shadow-lg transition transform active:scale-95 flex items-center justify-center gap-2 mt-2">
+                    MASUK KE PORTAL UJIAN
+                </button>
+            </form>
+
+            <div class="mt-6 pt-4 border-t border-gray-100 text-center text-[11px] text-gray-400">
+                <span>Gunakan NIS dan PIN pada Kartu Peserta Anda</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- LAYAR 2: DASBOR PILIHAN MATA PELAJARAN SISWA              -->
+    <!-- ========================================================= -->
+    <div id="layarDasborSiswa" class="hidden max-w-4xl w-full mx-auto my-auto py-2 sm:py-4">
+        <!-- Kartu Identitas Siswa & Navigasi -->
+        <div class="bg-white rounded-3xl shadow-2xl overflow-hidden border border-white/10 mb-5">
+            <div class="bg-gradient-to-r from-[#1e3a8a] to-blue-800 px-5 sm:px-7 py-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div class="w-12 h-12 bg-white rounded-2xl p-1.5 shadow-md shrink-0 flex items-center justify-center">
+                        <img src="logosmp.jpg" alt="Logo SMP" class="w-full h-full object-contain rounded-xl">
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-[10px] font-bold text-blue-200 uppercase tracking-widest">Portal Ujian Siswa</p>
+                        <h2 id="lblNamaSiswa" class="text-base sm:text-lg font-black truncate leading-tight">Nama Siswa</h2>
+                        <p class="text-xs text-blue-100 font-medium mt-0.5">
+                            NIS: <span id="lblNisSiswa" class="font-mono font-bold">-</span> • Kelas: <span id="lblKelasSiswa" class="font-bold">-</span>
+                        </p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="muatJadwalUjianSiswa(true)" id="btnRefreshJadwal" class="bg-white/15 hover:bg-white/25 text-white border border-white/20 px-3.5 py-2 rounded-xl font-bold text-xs transition flex items-center gap-1.5">
+                        🔄 Segarkan Jadwal
+                    </button>
+                    <button onclick="logoutSiswa()" class="bg-red-500/90 hover:bg-red-600 text-white px-3.5 py-2 rounded-xl font-bold text-xs shadow-sm transition">
+                        Keluar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bar Info Waktu & Status -->
+            <div class="bg-slate-50 px-5 sm:px-7 py-3 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                <span>Pilih mata pelajaran yang jadwalnya sudah dibuka di bawah ini:</span>
+                <span id="lblJamSekarang" class="font-mono font-bold text-blue-900 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-lg">--:--:-- WIB</span>
+            </div>
+        </div>
+
+        <!-- Grid Kartu Daftar Mata Pelajaran -->
+        <div id="gridDaftarMapel" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+        <!-- Footer -->
+        <div class="mt-6 text-center text-[11px] text-blue-200/70">
+            Smart Assessment SMP QLP Rabbani Bandung • Pastikan baterai cukup & koneksi stabil
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyANnubKyGvpLYy8FK_w3kJZlvutcvzPf0g",
+            authDomain: "smart-assessment-pro.firebaseapp.com",
+            projectId: "smart-assessment-pro",
+            storageBucket: "smart-assessment-pro.firebasestorage.app",
+            messagingSenderId: "438358697822",
+            appId: "1:438358697822:web:4c1f8aa336bf8e862411cf"
+        };
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        const KEY_AUTH_SISWA = "portal_siswa_login_v1";
+        const KEY_CACHE_JADWAL = "portal_siswa_jadwal_v1";
+
+        let siswaAktif = null;
+        let daftarSesiTersaring = [];
+        let mapLogSiswa = {};
+        let intervalJamId = null;
+
+        function escapeHtml(str) {
+            return (str || '').toString()
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatTanggalJamID(isoStr) {
+            if (!isoStr) return '-';
+            const d = new Date(isoStr);
+            if (isNaN(d.getTime())) return isoStr;
+            const tgl = d.toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+            const jam = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':');
+            return `${tgl}, ${jam} WIB`;
+        }
+
+        // Cek apakah siswa sudah login di sessionStorage (misal baru kembali dari ujiansiswa.html atau refresh)
+        window.addEventListener('DOMContentLoaded', async () => {
+            try {
+                const rawAuth = sessionStorage.getItem(KEY_AUTH_SISWA);
+                if (rawAuth) {
+                    const parsed = JSON.parse(rawAuth);
+                    if (parsed && parsed.nis) {
+                        siswaAktif = parsed;
+                        tampilkanDasborSiswa();
+                        await muatJadwalUjianSiswa(false);
+                    }
+                }
+            } catch (e) {}
+        });
+
+        async function prosesLoginSiswa(e) {
+            e.preventDefault();
+            const nis = document.getElementById('inputNis').value.trim();
+            const pin = document.getElementById('inputPin').value.trim();
+            const btn = document.getElementById('btnMasukPortal');
+
+            if (!nis || !pin) return;
+
+            btn.disabled = true;
+            btn.innerHTML = `<div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div> MEMVERIFIKASI...`;
+
+            try {
+                // 1 Read ke data_siswa/{nis}
+                const docSiswa = await db.collection("data_siswa").doc(nis).get();
+                if (!docSiswa.exists) {
+                    throw new Error(`NIS "${nis}" tidak terdaftar di database sekolah.`);
+                }
+
+                const dataSiswa = docSiswa.data();
+
+                // Cek Blokir Global
+                if (dataSiswa.status_aktif === false) {
+                    const pesanBlokir = dataSiswa.alasan_blokir || "Akun Anda sedang ditangguhkan dari akses ujian. Silakan hubungi panitia.";
+                    throw new Error(pesanBlokir);
+                }
+
+                // Cek Kecocokan PIN 6 Digit
+                const pinServer = (dataSiswa.pin || '').toString().trim();
+                if (!pinServer || pinServer !== pin) {
+                    throw new Error("PIN Login salah. Periksa kembali NIS dan PIN 6 digit pada Kartu Peserta Anda.");
+                }
+
+                siswaAktif = {
+                    nis: nis,
+                    nama: dataSiswa.nama || nis,
+                    kelas: dataSiswa.kelas || '-'
+                };
+                sessionStorage.setItem(KEY_AUTH_SISWA, JSON.stringify(siswaAktif));
+                sessionStorage.removeItem(KEY_CACHE_JADWAL);
+
+                document.getElementById('inputPin').value = '';
+                tampilkanDasborSiswa();
+                await muatJadwalUjianSiswa(true);
+
+            } catch (err) {
+                Swal.fire('Login Gagal', err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `MASUK KE PORTAL UJIAN`;
+            }
+        }
+
+        function tampilkanDasborSiswa() {
+            document.getElementById('layarLoginSiswa').classList.add('hidden');
+            document.getElementById('layarDasborSiswa').classList.remove('hidden');
+
+            document.getElementById('lblNamaSiswa').innerText = siswaAktif.nama;
+            document.getElementById('lblNisSiswa').innerText = siswaAktif.nis;
+            document.getElementById('lblKelasSiswa').innerText = siswaAktif.kelas;
+
+            if (intervalJamId) clearInterval(intervalJamId);
+            const updateJam = () => {
+                const now = new Date();
+                document.getElementById('lblJamSekarang').innerText =
+                    now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(/\./g, ':') + ' WIB';
+                if (daftarSesiTersaring.length > 0) {
+                    renderKartuMapel();
+                }
+            };
+            updateJam();
+            intervalJamId = setInterval(updateJam, 1000);
+        }
+
+        function logoutSiswa() {
+            if (intervalJamId) clearInterval(intervalJamId);
+            siswaAktif = null;
+            daftarSesiTersaring = [];
+            mapLogSiswa = {};
+            sessionStorage.removeItem(KEY_AUTH_SISWA);
+            sessionStorage.removeItem(KEY_CACHE_JADWAL);
+            sessionStorage.removeItem('sesiUjian_data');
+
+            document.getElementById('layarDasborSiswa').classList.add('hidden');
+            document.getElementById('layarLoginSiswa').classList.remove('hidden');
+        }
+
+        function cekSiswaBerhakIkutSesi(sesi, siswa) {
+            if (Array.isArray(sesi.blacklist_nis) && sesi.blacklist_nis.includes(siswa.nis)) {
+                return false;
+            }
+            const mode = sesi.mode_akses || 'SEMUA';
+            if (mode === 'KELAS') {
+                return Array.isArray(sesi.kelas_diizinkan) && sesi.kelas_diizinkan.includes(siswa.kelas);
+            }
+            if (mode === 'WHITELIST') {
+                return Array.isArray(sesi.whitelist_nis) && sesi.whitelist_nis.includes(siswa.nis);
+            }
+            return true;
+        }
+
+        async function muatJadwalUjianSiswa(paksaServer = false) {
+            const grid = document.getElementById('gridDaftarMapel');
+            const btnRef = document.getElementById('btnRefreshJadwal');
+
+            // Gunakan cache sessionStorage jika tidak dipaksa refresh (0 Read saat kembali dari ujiansiswa.html)
+            if (!paksaServer) {
+                try {
+                    const rawCache = sessionStorage.getItem(KEY_CACHE_JADWAL);
+                    if (rawCache) {
+                        const parsed = JSON.parse(rawCache);
+                        if (parsed && parsed.nis === siswaAktif.nis && Array.isArray(parsed.sesi)) {
+                            daftarSesiTersaring = parsed.sesi;
+                            mapLogSiswa = parsed.logs || {};
+                            renderKartuMapel();
+                            return;
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            if (btnRef) {
+                btnRef.disabled = true;
+                btnRef.innerHTML = `⏳ Memuat...`;
+            }
+            grid.innerHTML = `
+                <div class="col-span-full bg-white/95 rounded-3xl p-10 text-center shadow-lg">
+                    <div class="w-8 h-8 border-4 border-[#1e3a8a] border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+                    <p class="text-xs font-bold text-gray-600">Memuat jadwal ujian untuk kelas ${escapeHtml(siswaAktif.kelas)}...</p>
+                </div>`;
+
+            try {
+                // Hemat Read: Hanya ambil sesi berstatus DIBUKA & log milik siswa ini
+                const [snapSesi, snapLog] = await Promise.all([
+                    db.collection("pengaturan_ujian").where("status", "==", "DIBUKA").get(),
+                    db.collection("log_sesi_ujian").where("nis", "==", siswaAktif.nis).limit(30).get()
+                ]);
+
+                const listSesi = [];
+                snapSesi.forEach(doc => {
+                    const d = doc.data();
+                    if (cekSiswaBerhakIkutSesi(d, siswaAktif)) {
+                        listSesi.push(d);
+                    }
+                });
+
+                // Urutkan berdasarkan jadwal buka paling awal
+                listSesi.sort((a, b) => {
+                    const ta = a.waktu_mulai ? new Date(a.waktu_mulai).getTime() : 0;
+                    const tb = b.waktu_mulai ? new Date(b.waktu_mulai).getTime() : 0;
+                    return ta - tb || (a.id_ujian || '').localeCompare(b.id_ujian || '');
+                });
+
+                const logsObj = {};
+                snapLog.forEach(doc => {
+                    const ld = doc.data();
+                    if (ld.id_ujian) logsObj[ld.id_ujian] = ld;
+                });
+
+                daftarSesiTersaring = listSesi;
+                mapLogSiswa = logsObj;
+
+                try {
+                    sessionStorage.setItem(KEY_CACHE_JADWAL, JSON.stringify({
+                        nis: siswaAktif.nis,
+                        sesi: daftarSesiTersaring,
+                        logs: mapLogSiswa
+                    }));
+                } catch (e) {}
+
+                renderKartuMapel();
+            } catch (err) {
+                grid.innerHTML = `<div class="col-span-full bg-white rounded-3xl p-8 text-center text-red-600 text-xs font-bold">Gagal memuat jadwal: ${escapeHtml(err.message)}</div>`;
+            } finally {
+                if (btnRef) {
+                    btnRef.disabled = false;
+                    btnRef.innerHTML = `🔄 Segarkan Jadwal`;
+                }
+            }
+        }
+
+        function renderKartuMapel() {
+            const grid = document.getElementById('gridDaftarMapel');
+            if (daftarSesiTersaring.length === 0) {
+                grid.innerHTML = `
+                <div class="col-span-full bg-white rounded-3xl p-10 text-center shadow-xl border border-white/10">
+                    <div class="text-4xl mb-2">📭</div>
+                    <h3 class="font-black text-gray-800 text-sm">Belum Ada Jadwal Ujian Aktif</h3>
+                    <p class="text-xs text-gray-500 mt-1">Belum ada sesi ujian yang dibuka untuk kelas <b>${escapeHtml(siswaAktif.kelas)}</b> saat ini.</p>
+                </div>`;
+                return;
+            }
+
+            const sekarang = Date.now();
+            let html = '';
+
+            daftarSesiTersaring.forEach(s => {
+                const safeId = escapeHtml(s.id_ujian);
+                const safeMapel = escapeHtml(s.nama_mapel || s.paket_soal);
+                const log = mapLogSiswa[s.id_ujian];
+
+                const mulaiMs = s.waktu_mulai ? new Date(s.waktu_mulai).getTime() : null;
+                const selesaiMs = s.waktu_selesai ? new Date(s.waktu_selesai).getTime() : null;
+
+                let statusKartu = 'SIAP'; // SIAP | LANJUT | TERKUNCI | BELUM_BUKA | SELESAI | WAKTU_HABIS
+                if (log && log.status === 'SELESAI') {
+                    statusKartu = 'SELESAI';
+                } else if (log && log.status === 'TERKUNCI') {
+                    statusKartu = 'TERKUNCI';
+                } else if (log && log.batas_waktu_ms && log.batas_waktu_ms <= sekarang) {
+                    statusKartu = 'WAKTU_HABIS';
+                } else if (selesaiMs && !isNaN(selesaiMs) && sekarang > selesaiMs) {
+                    statusKartu = 'WAKTU_HABIS';
+                } else if (mulaiMs && !isNaN(mulaiMs) && sekarang < mulaiMs) {
+                    statusKartu = 'BELUM_BUKA';
+                } else if (log && log.status === 'MENGERJAKAN') {
+                    statusKartu = 'LANJUT';
+                }
+
+                let badgeHtml = '';
+                let tombolHtml = '';
+
+                if (statusKartu === 'SELESAI') {
+                    badgeHtml = `<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-1 rounded-full text-[10px] font-black uppercase">✅ Sudah Selesai</span>`;
+                    tombolHtml = `<button disabled class="w-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs py-3 rounded-xl cursor-default">Jawaban Telah Dikumpulkan</button>`;
+                } else if (statusKartu === 'TERKUNCI') {
+                    badgeHtml = `<span class="bg-red-100 text-red-700 border border-red-300 px-2.5 py-1 rounded-full text-[10px] font-black uppercase">🔒 Terkunci Pengawas</span>`;
+                    tombolHtml = `<button onclick="pilihSesiUntukUjian('${safeId}')" class="w-full bg-red-600 hover:bg-red-700 text-white font-black text-xs py-3 rounded-xl shadow-sm transition">Cek Status Buka Kunci</button>`;
+                } else if (statusKartu === 'WAKTU_HABIS') {
+                    badgeHtml = `<span class="bg-gray-200 text-gray-700 px-2.5 py-1 rounded-full text-[10px] font-black uppercase">⛔ Waktu Akses Berakhir</span>`;
+                    tombolHtml = `<button disabled class="w-full bg-gray-100 text-gray-400 font-bold text-xs py-3 rounded-xl cursor-not-allowed">Sesi Telah Berakhir</button>`;
+                } else if (statusKartu === 'BELUM_BUKA') {
+                    badgeHtml = `<span class="bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-1 rounded-full text-[10px] font-black uppercase">⏳ Belum Dimulai</span>`;
+                    tombolHtml = `<button disabled class="w-full bg-amber-50 text-amber-700 border border-amber-200 font-bold text-xs py-3 rounded-xl cursor-not-allowed">Menunggu Jadwal Buka</button>`;
+                } else if (statusKartu === 'LANJUT') {
+                    badgeHtml = `<span class="bg-blue-100 text-blue-800 border border-blue-300 px-2.5 py-1 rounded-full text-[10px] font-black uppercase animate-pulse">⚡ Sedang Berlangsung</span>`;
+                    tombolHtml = `<button onclick="pilihSesiUntukUjian('${safeId}')" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-black text-xs uppercase tracking-wider py-3.5 rounded-xl shadow-md transition transform active:scale-95">LANJUTKAN UJIAN →</button>`;
+                } else {
+                    badgeHtml = `<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-1 rounded-full text-[10px] font-black uppercase">🟢 Siap Dikerjakan</span>`;
+                    tombolHtml = `<button onclick="pilihSesiUntukUjian('${safeId}')" class="w-full bg-gradient-to-r from-[#1e3a8a] to-blue-700 hover:from-blue-900 hover:to-blue-800 text-white font-black text-xs uppercase tracking-wider py-3.5 rounded-xl shadow-md transition transform active:scale-95">MULAI KERJAKAN UJIAN →</button>`;
+                }
+
+                const teksBuka = s.waktu_mulai ? formatTanggalJamID(s.waktu_mulai) : 'Langsung Tersedia';
+                const teksTutup = s.waktu_selesai ? formatTanggalJamID(s.waktu_selesai) : 'Tidak Dibatasi';
+
+                html += `
+                <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-xl border border-white/10 flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="flex items-start justify-between gap-2 mb-2">
+                            <span class="font-mono text-[11px] font-black text-blue-900 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-lg">${safeId}</span>
+                            ${badgeHtml}
+                        </div>
+                        <h3 class="text-base sm:text-lg font-black text-gray-900 leading-snug">${safeMapel}</h3>
+
+                        <div class="mt-3 bg-slate-50 border border-slate-200/80 rounded-2xl p-3 space-y-1.5 text-[11px]">
+                            <div class="flex justify-between gap-2">
+                                <span class="text-gray-500">⏱️ Durasi Pengerjaan:</span>
+                                <span class="font-black text-gray-800">${s.durasi_menit || 90} Menit</span>
+                            </div>
+                            <div class="flex justify-between gap-2">
+                                <span class="text-gray-500">🟢 Dibuka:</span>
+                                <span class="font-bold text-gray-700 text-right">${teksBuka}</span>
+                            </div>
+                            <div class="flex justify-between gap-2">
+                                <span class="text-gray-500">🔴 Ditutup:</span>
+                                <span class="font-bold text-gray-700 text-right">${teksTutup}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>${tombolHtml}</div>
+                </div>`;
+            });
+
+            grid.innerHTML = html;
+        }
+
+        function pilihSesiUntukUjian(idUjian) {
+            if (!siswaAktif) return;
+            const payloadSesi = {
+                nis: siswaAktif.nis,
+                id_ujian: idUjian
+            };
+            sessionStorage.setItem('sesiUjian_data', JSON.stringify(payloadSesi));
+            window.location.href = 'ujiansiswa.html';
+        }
+    </script>
+</body>
+</html>

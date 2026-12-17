@@ -1,0 +1,1177 @@
+ <!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Admin - Smart Assessment</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <!-- Firebase SDK (App, Auth, Firestore) -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+    <style> 
+        body { font-family: 'Inter', sans-serif; } 
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @media print {
+            .no-print { display: none !important; }
+            #areaCetakKartu { display: block !important; position: static !important; background: white !important; padding: 0 !important; }
+            body { background: white !important; padding: 0 !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen pb-10 antialiased">
+
+    <!-- LAYAR LOADING VERIFIKASI OTENTIKASI -->
+    <div id="layar-loading-auth" class="no-print fixed inset-0 bg-slate-100 z-50 flex flex-col items-center justify-center p-4">
+        <div class="w-10 h-10 border-4 border-[#1e3a8a] border-t-transparent rounded-full animate-spin mb-3"></div>
+        <p class="text-xs font-bold text-slate-600 tracking-wide">Memeriksa sesi admin...</p>
+    </div>
+
+    <!-- LAYAR 1: FORM LOGIN ADMIN -->
+    <div id="layar-login" class="no-print hidden max-w-md mx-auto mt-10 sm:mt-12 px-4">
+        <div class="bg-white rounded-3xl shadow-2xl overflow-hidden border border-gray-100">
+            <div class="bg-gradient-to-r from-[#1e3a8a] to-slate-900 p-7 sm:p-8 text-center text-white">
+                <div class="mx-auto w-20 h-20 bg-white rounded-full p-2 shadow-xl mb-3 flex items-center justify-center border-4 border-white/10">
+                    <img src="logosmp.jpg" alt="Logo SMP Rabbani" class="w-full h-full object-contain rounded-full">
+                </div>
+                <h1 class="text-xl font-black tracking-wider">PORTAL ADMIN</h1>
+                <p class="text-slate-300 text-xs mt-1 font-semibold tracking-wide uppercase">SMART ASSESSMENT</p>
+            </div>
+            
+            <div class="p-6 sm:p-7">
+                <form onsubmit="prosesLoginAdmin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Email Admin / Guru</label>
+                        <input type="email" id="loginUser" required autocomplete="email" class="w-full bg-gray-50 border-2 border-gray-200 rounded-xl px-4 py-3 text-base sm:text-sm outline-none focus:border-[#1e3a8a] focus:bg-white font-medium text-gray-800" placeholder="admin@sekolah.sch.id">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Password</label>
+                        <input type="password" id="loginPass" required autocomplete="current-password" class="w-full bg-gray-50 border-2 border-gray-200 rounded-xl px-4 py-3 text-base sm:text-sm outline-none focus:border-[#1e3a8a] focus:bg-white font-medium text-gray-800" placeholder="••••••••">
+                    </div>
+                    <button type="submit" id="btnLogin" class="w-full bg-[#1e3a8a] text-white font-bold rounded-xl px-4 py-3.5 mt-2 hover:bg-blue-900 transition-all shadow-lg flex justify-center items-center gap-2 text-xs uppercase tracking-wider">
+                        MASUK PORTAL ADMIN
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- LAYAR 2: DASBOR PORTAL ADMIN -->
+    <div id="layar-dasbor" class="no-print hidden">
+        
+        <header class="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-xs">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                    <img src="logosmp.jpg" alt="Logo SMP" class="w-9 h-9 rounded-full object-contain border border-gray-200 shrink-0">
+                    <div class="min-w-0">
+                        <h1 class="text-sm md:text-base font-black text-gray-800 leading-tight truncate">Smart Assessment</h1>
+                        <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider truncate" id="lblEmailAdmin">Admin & Pengawas</p>
+                    </div>
+                </div>
+                <button onclick="logoutAdmin()" class="bg-red-50 text-red-600 hover:bg-red-100 border border-red-200 px-3.5 py-1.5 rounded-xl font-bold text-xs transition shrink-0">
+                    Keluar
+                </button>
+            </div>
+            
+            <nav class="bg-slate-50 border-t border-gray-200/80 px-4 sm:px-6 py-2.5">
+                <div class="max-w-7xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <span class="w-full flex items-center justify-center gap-1.5 bg-[#1e3a8a] text-white px-3 py-2 rounded-xl font-bold text-xs text-center shadow-xs cursor-default">
+                        ⚙️ Sesi & Siswa
+                    </span>
+                    <a href="InputSoal.html" class="w-full flex items-center justify-center gap-1.5 bg-white text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 border border-gray-200 px-3 py-2 rounded-xl font-bold text-xs text-center transition">
+                        📝 Editor Bank Soal
+                    </a>
+                    <a href="dashboardguru.html" class="w-full flex items-center justify-center gap-1.5 bg-white text-gray-700 hover:bg-emerald-50 hover:text-emerald-700 border border-gray-200 px-3 py-2 rounded-xl font-bold text-xs text-center transition">
+                        📡 Live Monitor
+                    </a>
+                    <a href="laporanadmin.html" class="w-full flex items-center justify-center gap-1.5 bg-white text-gray-700 hover:bg-purple-50 hover:text-purple-700 border border-gray-200 px-3 py-2 rounded-xl font-bold text-xs text-center transition">
+                        📊 Cetak Laporan
+                    </a>
+                </div>
+            </nav>
+        </header>
+
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-5 sm:pt-6">
+            <!-- Navigasi Sub-Tab (2 Kolom: Sesi Ujian & Data Siswa) -->
+            <div class="grid grid-cols-2 gap-2 mb-5 sm:mb-6 bg-white p-1.5 rounded-2xl shadow-xs border border-gray-200">
+                <button onclick="bukaTab('sesi')" id="btnTab-sesi" class="px-3 py-2.5 rounded-xl font-bold text-xs bg-[#1e3a8a] text-white shadow-xs transition text-center">
+                    🗓️ Sesi Ujian
+                </button>
+                <button onclick="bukaTab('siswa')" id="btnTab-siswa" class="px-3 py-2.5 rounded-xl font-bold text-xs text-gray-600 hover:bg-gray-100 transition text-center">
+                    👥 Data Siswa & PIN
+                </button>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- KONTEN TAB 1: PENGATURAN SESI & RILIS HASIL                -->
+            <!-- ========================================================= -->
+            <div id="konten-sesi" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-5 bg-white p-5 sm:p-6 rounded-3xl shadow-sm border border-gray-200/80 h-fit">
+                    <h2 class="text-base font-black text-gray-800 border-b pb-3 mb-4">➕ Buat / Edit Jadwal Sesi</h2>
+                    
+                    <form onsubmit="simpanSesiUjian(event)" class="space-y-3.5">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">ID Ujian (Sesi)</label>
+                                <input type="text" id="sesiId" required class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 uppercase font-black text-base sm:text-sm text-blue-900 outline-none focus:border-[#1e3a8a]" placeholder="UJ-01">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Durasi (Menit)</label>
+                                <input type="number" id="sesiDurasi" required min="5" max="300" value="90" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 font-bold text-base sm:text-sm text-gray-800 outline-none focus:border-[#1e3a8a]">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Nama Mata Pelajaran / Judul Ujian</label>
+                            <input type="text" id="sesiMapel" required class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 font-bold text-base sm:text-sm text-gray-800 outline-none focus:border-[#1e3a8a]" placeholder="Contoh: Bahasa Arab • ASTS Ganjil">
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-[11px] font-bold text-gray-500 uppercase">Pilih Paket Soal</label>
+                                <button type="button" onclick="muatDropdownPaketSoal(true)" class="text-[10px] font-bold text-indigo-600 hover:underline">🔄 Muat Ulang Paket</button>
+                            </div>
+                            <select id="sesiPaket" required class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3.5 py-2.5 font-bold text-base sm:text-sm text-gray-800 outline-none focus:border-[#1e3a8a]">
+                                <option value="">Memuat daftar paket...</option>
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Tanggal & Jam Buka</label>
+                                <input type="datetime-local" id="sesiMulai" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-base md:text-xs font-medium outline-none focus:border-[#1e3a8a]">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Tanggal & Jam Tutup</label>
+                                <input type="datetime-local" id="sesiSelesai" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-base md:text-xs font-medium outline-none focus:border-[#1e3a8a]">
+                            </div>
+                        </div>
+
+                        <!-- PENGATURAN AKSES & PEMBLOKIRAN PESERTA PADA SESI INI -->
+                        <div class="bg-slate-50 border border-slate-200 p-3.5 rounded-2xl space-y-2.5">
+                            <label class="block text-[11px] font-extrabold text-slate-700 uppercase">🛡️ Batasan Akses Peserta Sesi</label>
+                            <select id="sesiModeAkses" onchange="gantiModeAksesSesi()" class="w-full bg-white border border-gray-300 rounded-xl px-3 py-2 text-base md:text-xs font-bold text-gray-800 outline-none focus:border-[#1e3a8a]">
+                                <option value="SEMUA">Semua Siswa Aktif Diizinkan</option>
+                                <option value="KELAS">Batasi Hanya Kelas Tertentu</option>
+                                <option value="WHITELIST">Khusus NIS Tertentu (Susulan / Remedial)</option>
+                            </select>
+
+                            <!-- Sub-panel Pilih Kelas -->
+                            <div id="boxPilihKelasSesi" class="hidden pt-1">
+                                <p class="text-[10px] font-bold text-gray-500 mb-1.5">Centang kelas yang diizinkan mengikuti sesi ini:</p>
+                                <div id="daftarCheckboxKelas" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-1.5 bg-white rounded-xl border border-gray-200"></div>
+                            </div>
+
+                            <!-- Sub-panel Whitelist NIS -->
+                            <div id="boxWhitelistNis" class="hidden pt-1">
+                                <label class="block text-[10px] font-bold text-emerald-700 mb-1">Daftar NIS yang Diizinkan (pisahkan koma):</label>
+                                <textarea id="sesiWhitelistNis" rows="2" class="w-full bg-white border border-emerald-300 rounded-xl p-2 text-base md:text-xs font-mono outline-none" placeholder="Contoh: 242507001, 242507014"></textarea>
+                            </div>
+
+                            <!-- Blacklist NIS Khusus Sesi Ini -->
+                            <div class="pt-1 border-t border-slate-200/80">
+                                <label class="block text-[10px] font-bold text-red-600 mb-1">🚫 Kecualikan / Blokir NIS pada Sesi Ini (Opsional):</label>
+                                <input type="text" id="sesiBlacklistNis" class="w-full bg-white border border-red-200 rounded-xl px-3 py-2 text-base md:text-xs font-mono outline-none focus:border-red-500" placeholder="Pisahkan koma, misal: 242507005, 242507019">
+                            </div>
+                        </div>
+
+                        <!-- PENGATURAN RILIS HASIL KE PORTAL NILAI SISWA -->
+                        <div class="bg-indigo-50/70 border border-indigo-200 p-3.5 rounded-2xl">
+                            <label class="block text-[11px] font-extrabold text-indigo-900 uppercase mb-1">📢 Status Rilis Hasil (Portal Nilai Siswa)</label>
+                            <select id="sesiRilisHasil" class="w-full bg-white border border-indigo-300 rounded-xl px-3 py-2 text-base md:text-xs font-bold text-indigo-950 outline-none focus:border-indigo-700">
+                                <option value="SEMBUNYIKAN">🙈 Sembunyikan dari Portal Hasil</option>
+                                <option value="NILAI_SAJA">📊 Tampilkan Nilai Akhir Saja</option>
+                                <option value="NILAI_DAN_KUNCI">🔓 Tampilkan Nilai + Lembar Kunci Jawaban</option>
+                            </select>
+                            <p class="text-[10px] text-indigo-700/80 mt-1">Mengatur apakah ujian ini muncul di web Portal Hasil Ujian Siswa.</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center pt-1">
+                            <div>
+                                <label class="block text-[11px] font-bold text-gray-500 uppercase mb-1">Status Ujian</label>
+                                <select id="sesiStatus" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2.5 font-bold text-base md:text-xs text-gray-800 outline-none focus:border-[#1e3a8a]">
+                                    <option value="DIBUKA">🟢 DIBUKA</option>
+                                    <option value="DITUTUP">🔴 DITUTUP</option>
+                                </select>
+                            </div>
+                            <label class="flex items-center gap-2.5 bg-blue-50/70 border border-blue-200 p-3 rounded-xl cursor-pointer mt-1 sm:mt-5">
+                                <input type="checkbox" id="sesiAcak" checked class="w-4 h-4 text-blue-700 rounded">
+                                <span class="text-xs font-bold text-blue-900">🔀 Acak Urutan Soal</span>
+                            </label>
+                        </div>
+
+                        <div class="flex gap-2 pt-2">
+                            <button type="submit" class="flex-1 bg-[#1e3a8a] hover:bg-blue-900 text-white font-bold py-3 rounded-xl shadow-sm transition text-xs">
+                                💾 Simpan Pengaturan Sesi
+                            </button>
+                            <button type="button" onclick="resetFormSesi()" class="bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold px-4 py-3 rounded-xl text-xs">
+                                Reset
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Tabel Daftar Sesi Aktif -->
+                <div class="lg:col-span-7 bg-white p-5 sm:p-6 rounded-3xl shadow-sm border border-gray-200/80">
+                    <div class="flex items-center justify-between gap-2 border-b pb-3 mb-4">
+                        <div>
+                            <h3 class="font-black text-gray-800 text-base">Daftar Sesi Ujian Terdaftar</h3>
+                            <p class="text-xs text-gray-500">Atur status ujian, jadwal buka-tutup & rilis hasil ke portal siswa</p>
+                        </div>
+                        <button onclick="muatDaftarSesiUjian(true)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl font-bold text-xs transition shrink-0">
+                            🔄 Refresh
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto -mx-1 px-1">
+                        <table class="w-full min-w-[680px] text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50 border-b text-gray-500 text-[11px] uppercase tracking-wider">
+                                    <th class="p-3 font-bold">ID Sesi</th>
+                                    <th class="p-3 font-bold">Mata Pelajaran, Jadwal & Target</th>
+                                    <th class="p-3 font-bold text-center">Status Ujian</th>
+                                    <th class="p-3 font-bold text-center">Rilis Portal Hasil</th>
+                                    <th class="p-3 font-bold text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabelDaftarSesi" class="text-xs divide-y divide-gray-100">
+                                <tr><td colspan="5" class="p-8 text-center text-gray-400">Memuat daftar sesi...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- KONTEN TAB 2: MANAJEMEN DATABASE, PIN & BLOKIR SISWA      -->
+            <!-- ========================================================= -->
+            <div id="konten-siswa" class="hidden bg-white p-5 sm:p-6 rounded-3xl shadow-sm border border-gray-200/80">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b pb-5 mb-5">
+                    <div>
+                        <h2 class="text-lg font-black text-gray-800">Database Master, PIN Login & Kontrol Akses</h2>
+                        <p class="text-xs text-gray-500">
+                            Total: <span id="lblTotalSiswa" class="font-bold text-blue-700">0</span> Siswa • 
+                            Diblokir Global: <span id="lblTotalBlokir" class="font-bold text-red-600">0</span> Siswa
+                            <span id="lblSumberCacheSiswa" class="ml-1 text-[11px] text-emerald-600 font-semibold"></span>
+                        </p>
+                    </div>
+                    
+                    <div class="flex flex-wrap gap-2 w-full md:w-auto">
+                        <button onclick="muatDataSiswa(true)" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-3 py-2 rounded-xl font-bold text-xs shadow-2xs transition">
+                            🔄 Sinkronkan
+                        </button>
+                        <button onclick="generatePinMassal()" class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-2 rounded-xl font-bold text-xs shadow-xs transition">
+                            🔑 Generate PIN Massal
+                        </button>
+                        <button onclick="bukaModalCetakKartu()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-xl font-bold text-xs shadow-xs transition">
+                            🖨️ Cetak Kartu PIN
+                        </button>
+                        <button onclick="tambahSiswaManual()" class="bg-[#1e3a8a] hover:bg-blue-900 text-white px-3 py-2 rounded-xl font-bold text-xs shadow-xs transition">
+                            ➕ Tambah Siswa
+                        </button>
+                        <label class="cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl font-bold text-xs shadow-xs transition flex items-center gap-1.5">
+                            <span>📤 Import CSV</span>
+                            <input type="file" accept=".csv" onchange="importCsvSiswa(this)" class="hidden">
+                        </label>
+                        <button onclick="exportCsvSiswa()" class="bg-slate-800 hover:bg-black text-white px-3 py-2 rounded-xl font-bold text-xs shadow-xs transition">
+                            📥 Backup CSV
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 mb-4 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+                    <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                        <select id="filterStatusSiswa" onchange="filterTabelSiswa()" class="w-full sm:w-auto bg-white border border-gray-300 rounded-xl px-3 py-2 text-base md:text-xs font-bold text-gray-700 outline-none">
+                            <option value="">Semua Status Akses</option>
+                            <option value="AKTIF">🟢 Aktif Saja</option>
+                            <option value="BLOKIR">🔴 Diblokir Saja</option>
+                            <option value="TANPA_PIN">⚠️ Belum Punya PIN</option>
+                        </select>
+                        <span class="text-[11px] text-gray-500">Siswa login menggunakan kombinasi <b>NIS + PIN 6 Digit</b>.</span>
+                    </div>
+                    <input type="text" id="cariSiswaInput" oninput="filterTabelSiswa()" class="w-full md:w-64 bg-white border border-gray-300 rounded-xl px-3.5 py-2 text-base md:text-xs outline-none focus:border-blue-600" placeholder="🔍 Cari NIS, PIN, Nama, atau Kelas...">
+                </div>
+
+                <div class="overflow-x-auto max-h-[60vh] -mx-1 px-1">
+                    <table class="w-full min-w-[720px] text-left border-collapse">
+                        <thead class="sticky top-0 bg-gray-100 z-10">
+                            <tr class="border-b text-gray-600 text-xs uppercase tracking-wider">
+                                <th class="p-3 font-bold w-12 text-center">No</th>
+                                <th class="p-3 font-bold w-28">NIS</th>
+                                <th class="p-3 font-bold w-28 text-center">PIN Login</th>
+                                <th class="p-3 font-bold">Nama Lengkap Siswa</th>
+                                <th class="p-3 font-bold w-32">Kelas</th>
+                                <th class="p-3 font-bold text-center w-32">Akses Ujian</th>
+                                <th class="p-3 font-bold text-center w-28">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelDaftarSiswa" class="text-xs divide-y divide-gray-100">
+                            <tr><td colspan="7" class="p-8 text-center text-gray-400">Memuat data siswa...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL & AREA CETAK KARTU PESERTA UJIAN (NIS + PIN) -->
+    <div id="areaCetakKartu" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 overflow-y-auto p-4 sm:p-8">
+        <div class="max-w-5xl mx-auto bg-white rounded-3xl shadow-2xl p-5 sm:p-8">
+            <div class="no-print flex flex-wrap items-center justify-between gap-3 border-b pb-4 mb-6">
+                <div>
+                    <h3 class="font-black text-gray-800 text-base">🖨️ Kartu Login Peserta Asesmen (NIS & PIN)</h3>
+                    <p class="text-xs text-gray-500">Pilih kelas yang ingin dicetak lalu tekan tombol Cetak / Simpan PDF</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="filterKelasKartu" onchange="renderGridKartuPeserta()" class="bg-gray-50 border border-gray-300 rounded-xl px-3 py-2 text-xs font-bold text-gray-800 outline-none">
+                        <option value="">Semua Kelas</option>
+                    </select>
+                    <button onclick="window.print()" class="bg-[#1e3a8a] hover:bg-blue-900 text-white px-4 py-2 rounded-xl font-bold text-xs shadow-sm">
+                        🖨️ Cetak / PDF
+                    </button>
+                    <button onclick="tutupModalCetakKartu()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3.5 py-2 rounded-xl font-bold text-xs">
+                        Tutup
+                    </button>
+                </div>
+            </div>
+            <div id="gridKartuPeserta" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5"></div>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyANnubKyGvpLYy8FK_w3kJZlvutcvzPf0g",
+            authDomain: "smart-assessment-pro.firebaseapp.com",
+            projectId: "smart-assessment-pro",
+            storageBucket: "smart-assessment-pro.firebasestorage.app",
+            messagingSenderId: "438358697822",
+            appId: "1:438358697822:web:4c1f8aa336bf8e862411cf"
+        };
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        const CACHE_KEY_SISWA = "smart_assessment_master_siswa_v1";
+        const CACHE_KEY_PAKET = "smart_assessment_daftar_paket_v1";
+
+        let daftarSemuaSiswa = [];
+        let daftarSemuaSesi = [];
+        let siswaSudahDimuat = false;
+
+        function escapeHtml(str) {
+            return (str || '').toString()
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function buatPinAcak6Digit() {
+            const array = new Uint32Array(1);
+            window.crypto.getRandomValues(array);
+            return String(100000 + (array[0] % 900000));
+        }
+
+        function formatJadwalRingkas(isoStr) {
+            if (!isoStr) return '';
+            const d = new Date(isoStr);
+            if (isNaN(d.getTime())) return isoStr;
+            return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }) + ' ' +
+                   d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':');
+        }
+
+        // Pemantau Status Otentikasi Firebase
+        auth.onAuthStateChanged(user => {
+            document.getElementById('layar-loading-auth').classList.add('hidden');
+            if (user) {
+                document.getElementById('lblEmailAdmin').innerText = user.email || 'Admin & Pengawas';
+                tampilkanDasbor();
+            } else {
+                document.getElementById('layar-dasbor').classList.add('hidden');
+                document.getElementById('layar-login').classList.remove('hidden');
+            }
+        });
+
+        async function prosesLoginAdmin(e) {
+            e.preventDefault();
+            const emailInp = document.getElementById('loginUser').value.trim();
+            const passInp = document.getElementById('loginPass').value;
+            const btn = document.getElementById('btnLogin');
+            btn.innerHTML = `<div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>`;
+            btn.disabled = true;
+
+            try {
+                await auth.signInWithEmailAndPassword(emailInp, passInp);
+                document.getElementById('loginPass').value = '';
+            } catch (err) {
+                let pesan = 'Email atau Password Admin tidak valid.';
+                if (err.code === 'auth/too-many-requests') {
+                    pesan = 'Terlalu banyak percobaan gagal. Silakan tunggu beberapa menit.';
+                } else if (err.code === 'auth/network-request-failed') {
+                    pesan = 'Koneksi internet bermasalah. Periksa jaringan Anda.';
+                }
+                Swal.fire('Akses Ditolak', pesan, 'error');
+            } finally {
+                btn.innerHTML = "MASUK PORTAL ADMIN";
+                btn.disabled = false;
+            }
+        }
+
+        function tampilkanDasbor() {
+            document.getElementById('layar-login').classList.add('hidden');
+            document.getElementById('layar-dasbor').classList.remove('hidden');
+            muatDropdownPaketSoal(false);
+            muatDaftarSesiUjian(false);
+            inisialisasiKelasDariCache();
+        }
+
+        async function logoutAdmin() {
+            await auth.signOut();
+            window.location.href = 'staff.html';
+        }
+
+        function bukaTab(namaTab) {
+            ['sesi', 'siswa'].forEach(t => {
+                document.getElementById(`konten-${t}`).classList.add('hidden');
+                document.getElementById(`btnTab-${t}`).className = "px-3 py-2.5 rounded-xl font-bold text-xs text-gray-600 hover:bg-gray-100 transition text-center";
+            });
+            document.getElementById(`konten-${namaTab}`).classList.remove('hidden');
+            document.getElementById(`btnTab-${namaTab}`).className = "px-3 py-2.5 rounded-xl font-bold text-xs bg-[#1e3a8a] text-white shadow-xs transition text-center";
+
+            if (namaTab === 'siswa' && !siswaSudahDimuat) {
+                muatDataSiswa(false);
+            }
+        }
+
+        function gantiModeAksesSesi() {
+            const mode = document.getElementById('sesiModeAkses').value;
+            document.getElementById('boxPilihKelasSesi').classList.toggle('hidden', mode !== 'KELAS');
+            document.getElementById('boxWhitelistNis').classList.toggle('hidden', mode !== 'WHITELIST');
+            if (mode === 'KELAS' && daftarSemuaSiswa.length === 0) {
+                muatDataSiswa(false);
+            }
+        }
+
+        function inisialisasiKelasDariCache() {
+            try {
+                const raw = localStorage.getItem(CACHE_KEY_SISWA);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        daftarSemuaSiswa = parsed;
+                        renderOpsiKelasSesi([]);
+                        return;
+                    }
+                }
+            } catch (e) {}
+            renderOpsiKelasSesi([]);
+        }
+
+        function renderOpsiKelasSesi(kelasTerpilih = []) {
+            const setKelas = new Set();
+            daftarSemuaSiswa.forEach(s => { if (s.kelas && s.kelas !== '-') setKelas.add(s.kelas); });
+            const cont = document.getElementById('daftarCheckboxKelas');
+            if (setKelas.size === 0) {
+                cont.innerHTML = `<span class="text-[11px] text-gray-400 p-1">Memuat daftar kelas...</span>`;
+                return;
+            }
+            let html = '';
+            Array.from(setKelas).sort().forEach(k => {
+                const cek = kelasTerpilih.includes(k) ? 'checked' : '';
+                const safeK = escapeHtml(k);
+                html += `
+                <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg text-[11px] font-bold text-gray-700 cursor-pointer hover:bg-blue-50">
+                    <input type="checkbox" name="cbKelasSesi" value="${safeK}" ${cek} class="w-3.5 h-3.5 text-blue-700 rounded">
+                    <span>${safeK}</span>
+                </label>`;
+            });
+            cont.innerHTML = html;
+        }
+
+        async function muatDropdownPaketSoal(paksaServer = false) {
+            if (!paksaServer) {
+                try {
+                    const cached = sessionStorage.getItem(CACHE_KEY_PAKET);
+                    if (cached) {
+                        const list = JSON.parse(cached);
+                        if (Array.isArray(list) && list.length > 0) {
+                            isiOpsiSelectPaket(list);
+                            return;
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            try {
+                const snap = await db.collection("bank_paket_soal").get();
+                const list = [];
+                snap.forEach(doc => list.push(doc.id));
+                list.sort();
+                try { sessionStorage.setItem(CACHE_KEY_PAKET, JSON.stringify(list)); } catch (e) {}
+                isiOpsiSelectPaket(list);
+                if (paksaServer) {
+                    Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `Daftar paket diperbarui (${list.length})`, showConfirmButton: false, timer: 1300 });
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        function isiOpsiSelectPaket(list) {
+            const sel = document.getElementById('sesiPaket');
+            const valLama = sel.value;
+            sel.innerHTML = '<option value="">-- Pilih Paket Soal --</option>';
+            list.forEach(id => {
+                const safeId = escapeHtml(id);
+                sel.innerHTML += `<option value="${safeId}" ${id === valLama ? 'selected' : ''}>${safeId}</option>`;
+            });
+        }
+
+        async function simpanSesiUjian(e) {
+            e.preventDefault();
+            const id = document.getElementById('sesiId').value.trim().toUpperCase();
+            const durasi = parseInt(document.getElementById('sesiDurasi').value) || 90;
+            const namaMapel = document.getElementById('sesiMapel').value.trim();
+            const paket = document.getElementById('sesiPaket').value.trim().toUpperCase();
+            const mulai = document.getElementById('sesiMulai').value;
+            const selesai = document.getElementById('sesiSelesai').value;
+            const status = document.getElementById('sesiStatus').value;
+            const rilisHasil = document.getElementById('sesiRilisHasil').value;
+            const acakSoal = document.getElementById('sesiAcak').checked;
+
+            if (mulai && selesai && new Date(selesai) <= new Date(mulai)) {
+                return Swal.fire('Jadwal Tidak Valid', 'Tanggal & Jam Tutup harus lebih akhir daripada Tanggal & Jam Buka.', 'warning');
+            }
+
+            const modeAkses = document.getElementById('sesiModeAkses').value;
+            let kelasDiizinkan = [];
+            if (modeAkses === 'KELAS') {
+                document.querySelectorAll('input[name="cbKelasSesi"]:checked').forEach(cb => kelasDiizinkan.push(cb.value));
+                if (kelasDiizinkan.length === 0) return Swal.fire('Oops', 'Pilih minimal satu kelas yang diizinkan.', 'warning');
+            }
+
+            let whitelistNis = [];
+            if (modeAkses === 'WHITELIST') {
+                whitelistNis = document.getElementById('sesiWhitelistNis').value.split(',').map(x => x.trim()).filter(Boolean);
+                if (whitelistNis.length === 0) return Swal.fire('Oops', 'Masukkan minimal satu NIS pada daftar peserta khusus.', 'warning');
+            }
+
+            const blacklistNis = document.getElementById('sesiBlacklistNis').value.split(',').map(x => x.trim()).filter(Boolean);
+
+            if (!id || !paket || !namaMapel) return Swal.fire('Oops', 'ID Ujian, Mata Pelajaran, dan Paket Soal wajib diisi.', 'warning');
+
+            Swal.fire({ title: 'Menyimpan Sesi...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            try {
+                const payloadSesi = {
+                    id_ujian: id,
+                    nama_mapel: namaMapel,
+                    paket_soal: paket,
+                    durasi_menit: durasi,
+                    waktu_mulai: mulai || "",
+                    waktu_selesai: selesai || "",
+                    status: status,
+                    rilis_hasil: rilisHasil,
+                    acak_soal: acakSoal,
+                    mode_akses: modeAkses,
+                    kelas_diizinkan: kelasDiizinkan,
+                    whitelist_nis: whitelistNis,
+                    blacklist_nis: blacklistNis,
+                    updated_at: firebase.firestore.FieldValue.serverTimestamp()
+                };
+                await db.collection("pengaturan_ujian").doc(id).set(payloadSesi);
+
+                daftarSemuaSesi = daftarSemuaSesi.filter(x => x.id_ujian !== id);
+                daftarSemuaSesi.push(payloadSesi);
+                renderTabelDaftarSesi();
+
+                resetFormSesi();
+                Swal.fire({ icon: 'success', title: 'Sesi Disimpan!', timer: 1300, showConfirmButton: false });
+            } catch (err) {
+                Swal.fire('Error', err.message, 'error');
+            }
+        }
+
+        function resetFormSesi() {
+            document.getElementById('sesiId').value = "";
+            document.getElementById('sesiDurasi').value = "90";
+            document.getElementById('sesiMapel').value = "";
+            document.getElementById('sesiPaket').value = "";
+            document.getElementById('sesiMulai').value = "";
+            document.getElementById('sesiSelesai').value = "";
+            document.getElementById('sesiStatus').value = "DIBUKA";
+            document.getElementById('sesiRilisHasil').value = "SEMBUNYIKAN";
+            document.getElementById('sesiAcak').checked = true;
+            document.getElementById('sesiModeAkses').value = "SEMUA";
+            document.getElementById('sesiWhitelistNis').value = "";
+            document.getElementById('sesiBlacklistNis').value = "";
+            gantiModeAksesSesi();
+            renderOpsiKelasSesi([]);
+        }
+
+        async function muatDaftarSesiUjian(tampilkanToast = false) {
+            try {
+                const snap = await db.collection("pengaturan_ujian").get();
+                daftarSemuaSesi = [];
+                snap.forEach(doc => daftarSemuaSesi.push(doc.data()));
+                renderTabelDaftarSesi();
+                if (tampilkanToast) {
+                    Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Daftar sesi diperbarui', showConfirmButton: false, timer: 1200 });
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function renderTabelDaftarSesi() {
+            daftarSemuaSesi.sort((a, b) => (a.id_ujian || "").localeCompare(b.id_ujian || ""));
+            const tbody = document.getElementById('tabelDaftarSesi');
+            if (daftarSemuaSesi.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-gray-400">Belum ada sesi ujian yang dibuat.</td></tr>`;
+                return;
+            }
+
+            let html = "";
+            daftarSemuaSesi.forEach(s => {
+                const safeId = escapeHtml(s.id_ujian);
+                const safeMapel = escapeHtml(s.nama_mapel || s.paket_soal);
+                const safePaket = escapeHtml(s.paket_soal);
+                const isBuka = s.status === 'DIBUKA';
+                const badgeStatus = isBuka 
+                    ? `<button onclick="toggleStatusSesi('${safeId}', 'DITUTUP')" class="bg-emerald-100 text-emerald-700 border border-emerald-300 px-2.5 py-1 rounded-full font-bold hover:bg-emerald-200 transition whitespace-nowrap">🟢 DIBUKA</button>`
+                    : `<button onclick="toggleStatusSesi('${safeId}', 'DIBUKA')" class="bg-red-100 text-red-700 border border-red-300 px-2.5 py-1 rounded-full font-bold hover:bg-red-200 transition whitespace-nowrap">🔴 DITUTUP</button>`;
+
+                const modeRilis = s.rilis_hasil || 'SEMBUNYIKAN';
+                let warnaSelectRilis = 'bg-slate-100 text-slate-600 border-slate-300';
+                if (modeRilis === 'NILAI_SAJA') warnaSelectRilis = 'bg-amber-50 text-amber-800 border-amber-300';
+                else if (modeRilis === 'NILAI_DAN_KUNCI') warnaSelectRilis = 'bg-indigo-50 text-indigo-800 border-indigo-300';
+
+                const selectRilis = `
+                <select onchange="ubahRilisHasilSesi('${safeId}', this.value)" class="border rounded-xl px-2 py-1 text-[11px] font-bold outline-none cursor-pointer ${warnaSelectRilis}">
+                    <option value="SEMBUNYIKAN" ${modeRilis === 'SEMBUNYIKAN' ? 'selected' : ''}>🙈 Sembunyikan</option>
+                    <option value="NILAI_SAJA" ${modeRilis === 'NILAI_SAJA' ? 'selected' : ''}>📊 Nilai Saja</option>
+                    <option value="NILAI_DAN_KUNCI" ${modeRilis === 'NILAI_DAN_KUNCI' ? 'selected' : ''}>🔓 Nilai & Kunci</option>
+                </select>`;
+
+                let infoTarget = `<span class="text-[10px] text-gray-500">Semua Siswa • ${s.durasi_menit}m</span>`;
+                if (s.mode_akses === 'KELAS' && s.kelas_diizinkan) {
+                    infoTarget = `<span class="text-[10px] font-bold text-blue-700">Kelas: ${escapeHtml(s.kelas_diizinkan.join(', '))} • ${s.durasi_menit}m</span>`;
+                } else if (s.mode_akses === 'WHITELIST' && s.whitelist_nis) {
+                    infoTarget = `<span class="text-[10px] font-bold text-emerald-700">Khusus ${s.whitelist_nis.length} NIS • ${s.durasi_menit}m</span>`;
+                }
+
+                const mulaiFmt = formatJadwalRingkas(s.waktu_mulai);
+                const selesaiFmt = formatJadwalRingkas(s.waktu_selesai);
+                const infoJadwal = (mulaiFmt || selesaiFmt)
+                    ? `<span class="text-[10px] font-semibold text-indigo-700 block mt-0.5">🕒 ${mulaiFmt || 'Sekarang'} s.d. ${selesaiFmt || 'Bebas'}</span>`
+                    : '';
+
+                if (s.blacklist_nis && s.blacklist_nis.length > 0) {
+                    infoTarget += `<span class="text-[10px] font-bold text-red-600 block">🚫 ${s.blacklist_nis.length} NIS dikecualikan</span>`;
+                }
+
+                html += `
+                <tr class="hover:bg-gray-50">
+                    <td class="p-3 font-black text-blue-900 whitespace-nowrap">${safeId}</td>
+                    <td class="p-3">
+                        <span class="font-black text-gray-800 block">${safeMapel}</span>
+                        <span class="text-[10px] font-mono text-gray-500 block">Paket: ${safePaket}</span>
+                        ${infoTarget}
+                        ${infoJadwal}
+                    </td>
+                    <td class="p-3 text-center">${badgeStatus}</td>
+                    <td class="p-3 text-center">${selectRilis}</td>
+                    <td class="p-3 text-center space-x-1 whitespace-nowrap">
+                        <button onclick="editSesi('${safeId}')" class="text-blue-600 font-bold hover:underline">Edit</button>
+                        <span class="text-gray-300">|</span>
+                        <button onclick="hapusSesi('${safeId}')" class="text-red-500 font-bold hover:underline">Hapus</button>
+                    </td>
+                </tr>`;
+            });
+            tbody.innerHTML = html;
+        }
+
+        async function toggleStatusSesi(id, statusBaru) {
+            await db.collection("pengaturan_ujian").doc(id).update({ status: statusBaru });
+            const item = daftarSemuaSesi.find(x => x.id_ujian === id);
+            if (item) {
+                item.status = statusBaru;
+                renderTabelDaftarSesi();
+            }
+            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `Sesi ${id} -> ${statusBaru}`, showConfirmButton: false, timer: 1400 });
+        }
+
+        async function ubahRilisHasilSesi(id, modeRilisBaru) {
+            try {
+                await db.collection("pengaturan_ujian").doc(id).update({ rilis_hasil: modeRilisBaru });
+                const item = daftarSemuaSesi.find(x => x.id_ujian === id);
+                if (item) {
+                    item.rilis_hasil = modeRilisBaru;
+                    renderTabelDaftarSesi();
+                }
+                const labelMap = {
+                    'SEMBUNYIKAN': 'Disembunyikan dari Portal Hasil',
+                    'NILAI_SAJA': 'Dirilis (Nilai Akhir Saja)',
+                    'NILAI_DAN_KUNCI': 'Dirilis Penuh (Nilai & Kunci Jawaban)'
+                };
+                Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `${id}: ${labelMap[modeRilisBaru]}`, showConfirmButton: false, timer: 1600 });
+            } catch (err) {
+                Swal.fire('Gagal', err.message, 'error');
+            }
+        }
+
+        function editSesi(id) {
+            const s = daftarSemuaSesi.find(x => x.id_ujian === id);
+            if (!s) return;
+            document.getElementById('sesiId').value = s.id_ujian;
+            document.getElementById('sesiDurasi').value = s.durasi_menit || 90;
+            document.getElementById('sesiMapel').value = s.nama_mapel || s.paket_soal || "";
+            document.getElementById('sesiPaket').value = s.paket_soal || "";
+            document.getElementById('sesiMulai').value = s.waktu_mulai || "";
+            document.getElementById('sesiSelesai').value = s.waktu_selesai || "";
+            document.getElementById('sesiStatus').value = s.status || "DIBUKA";
+            document.getElementById('sesiRilisHasil').value = s.rilis_hasil || "SEMBUNYIKAN";
+            document.getElementById('sesiAcak').checked = !!s.acak_soal;
+
+            const mode = s.mode_akses || "SEMUA";
+            document.getElementById('sesiModeAkses').value = mode;
+            gantiModeAksesSesi();
+            renderOpsiKelasSesi(s.kelas_diizinkan || []);
+            document.getElementById('sesiWhitelistNis').value = (s.whitelist_nis || []).join(', ');
+            document.getElementById('sesiBlacklistNis').value = (s.blacklist_nis || []).join(', ');
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function hapusSesi(id) {
+            Swal.fire({ title: `Hapus Sesi ${id}?`, icon: 'warning', showCancelButton: true, confirmButtonColor: '#dc2626', confirmButtonText: 'Hapus' }).then(async res => {
+                if (res.isConfirmed) {
+                    await db.collection("pengaturan_ujian").doc(id).delete();
+                    daftarSemuaSesi = daftarSemuaSesi.filter(x => x.id_ujian !== id);
+                    renderTabelDaftarSesi();
+                }
+            });
+        }
+
+        function simpanCacheSiswaLokal() {
+            try {
+                localStorage.setItem(CACHE_KEY_SISWA, JSON.stringify(daftarSemuaSiswa));
+            } catch (e) {}
+        }
+
+        function segarkanTampilanSiswaLokal(labelSumber = "") {
+            daftarSemuaSiswa.sort((a, b) => (a.kelas || "").localeCompare(b.kelas || "") || (a.nama || "").localeCompare(b.nama || ""));
+            document.getElementById('lblTotalSiswa').innerText = daftarSemuaSiswa.length;
+            document.getElementById('lblTotalBlokir').innerText = daftarSemuaSiswa.filter(s => s.status_aktif === false).length;
+            if (labelSumber) {
+                document.getElementById('lblSumberCacheSiswa').innerText = labelSumber;
+            }
+            renderOpsiKelasSesi([]);
+            filterTabelSiswa();
+        }
+
+        async function muatDataSiswa(paksaServer = false) {
+            if (!paksaServer) {
+                try {
+                    const rawCache = localStorage.getItem(CACHE_KEY_SISWA);
+                    if (rawCache) {
+                        const parsed = JSON.parse(rawCache);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            daftarSemuaSiswa = parsed;
+                            siswaSudahDimuat = true;
+                            segarkanTampilanSiswaLokal("• (Memori Lokal - 0 Read)");
+                            return;
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            if (paksaServer) {
+                Swal.fire({ title: 'Menarik Data Siswa dari Server...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            }
+
+            try {
+                const snap = await db.collection("data_siswa").get();
+                daftarSemuaSiswa = [];
+                snap.forEach(doc => daftarSemuaSiswa.push({ nis: doc.id, ...doc.data() }));
+                siswaSudahDimuat = true;
+                simpanCacheSiswaLokal();
+                segarkanTampilanSiswaLokal("• (Tersinkron Server)");
+
+                if (paksaServer) {
+                    Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `${daftarSemuaSiswa.length} siswa disinkronkan`, showConfirmButton: false, timer: 1500 });
+                }
+            } catch (err) {
+                if (paksaServer) Swal.fire('Gagal', err.message, 'error');
+            }
+        }
+
+        function renderTabelSiswa(list) {
+            const tbody = document.getElementById('tabelDaftarSiswa');
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-gray-400">Tidak ada data siswa yang sesuai.</td></tr>`;
+                return;
+            }
+            let html = "";
+            list.forEach((s, idx) => {
+                const safeNis = escapeHtml(s.nis);
+                const safePin = escapeHtml(s.pin || '');
+                const safeNama = escapeHtml(s.nama);
+                const safeKelas = escapeHtml(s.kelas || '-');
+                const aktif = s.status_aktif !== false;
+                const badgeAkses = aktif
+                    ? `<button onclick="toggleBlokirSiswa('${safeNis}', true)" class="bg-emerald-100 text-emerald-700 border border-emerald-300 px-3 py-1 rounded-full font-bold hover:bg-red-100 hover:text-red-700 hover:border-red-300 transition whitespace-nowrap" title="Klik untuk memblokir siswa">🟢 Aktif</button>`
+                    : `<button onclick="toggleBlokirSiswa('${safeNis}', false)" class="bg-red-100 text-red-700 border border-red-300 px-3 py-1 rounded-full font-bold hover:bg-emerald-100 hover:text-emerald-700 hover:border-emerald-300 transition whitespace-nowrap" title="Klik untuk membuka blokir">🔴 Diblokir</button>`;
+
+                const badgePin = safePin
+                    ? `<span class="font-mono font-black text-indigo-900 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-lg tracking-widest">${safePin}</span>`
+                    : `<span class="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">Belum Ada</span>`;
+
+                const infoAlasan = (!aktif && s.alasan_blokir) ? `<span class="text-[10px] text-red-500 block mt-0.5 italic">"${escapeHtml(s.alasan_blokir)}"</span>` : '';
+
+                html += `
+                <tr class="${!aktif ? 'bg-red-50/40' : 'hover:bg-gray-50'}">
+                    <td class="p-3 text-center text-gray-500">${idx + 1}</td>
+                    <td class="p-3 font-mono font-bold text-blue-900 whitespace-nowrap">${safeNis}</td>
+                    <td class="p-3 text-center whitespace-nowrap">${badgePin}</td>
+                    <td class="p-3 font-semibold text-gray-800">${safeNama}${infoAlasan}</td>
+                    <td class="p-3 font-medium text-gray-600 whitespace-nowrap">${safeKelas}</td>
+                    <td class="p-3 text-center">${badgeAkses}</td>
+                    <td class="p-3 text-center space-x-2 whitespace-nowrap">
+                        <button onclick="editSiswaManual('${safeNis}')" class="text-blue-600 font-bold hover:underline">Edit</button>
+                        <button onclick="hapusSiswaManual('${safeNis}', '${safeNama}')" class="text-red-500 font-bold hover:underline">Hapus</button>
+                    </td>
+                </tr>`;
+            });
+            tbody.innerHTML = html;
+        }
+
+        function filterTabelSiswa() {
+            const q = document.getElementById('cariSiswaInput').value.toLowerCase();
+            const fStatus = document.getElementById('filterStatusSiswa').value;
+            const hasil = daftarSemuaSiswa.filter(s => {
+                const aktif = s.status_aktif !== false;
+                if (fStatus === 'AKTIF' && !aktif) return false;
+                if (fStatus === 'BLOKIR' && aktif) return false;
+                if (fStatus === 'TANPA_PIN' && s.pin) return false;
+                return (s.nis || "").toLowerCase().includes(q) || 
+                       (s.pin || "").toLowerCase().includes(q) ||
+                       (s.nama || "").toLowerCase().includes(q) || 
+                       (s.kelas || "").toLowerCase().includes(q);
+            });
+            renderTabelSiswa(hasil);
+        }
+
+        async function generatePinMassal() {
+            if (daftarSemuaSiswa.length === 0) {
+                await muatDataSiswa(false);
+            }
+            if (daftarSemuaSiswa.length === 0) {
+                return Swal.fire('Kosong', 'Belum ada data siswa di database.', 'warning');
+            }
+
+            const { value: modeGen, isConfirmed } = await Swal.fire({
+                title: '🔑 Generate PIN Login Siswa',
+                input: 'radio',
+                inputOptions: {
+                    'BELUM_PUNYA': 'Hanya siswa yang belum memiliki PIN (Aman untuk PIN lama)',
+                    'RESET_SEMUA': 'Buat ulang PIN baru untuk SELURUH siswa'
+                },
+                inputValue: 'BELUM_PUNYA',
+                showCancelButton: true,
+                confirmButtonColor: '#d97706',
+                confirmButtonText: 'Generate Sekarang'
+            });
+
+            if (!isConfirmed) return;
+
+            const targetList = modeGen === 'RESET_SEMUA'
+                ? daftarSemuaSiswa
+                : daftarSemuaSiswa.filter(s => !s.pin || s.pin.toString().trim() === '');
+
+            if (targetList.length === 0) {
+                return Swal.fire('Sudah Lengkap', 'Seluruh siswa sudah memiliki PIN 6 digit.', 'info');
+            }
+
+            Swal.fire({ title: `Membuat PIN untuk ${targetList.length} Siswa...`, allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+            try {
+                let batch = db.batch();
+                let count = 0;
+
+                for (let s of targetList) {
+                    const pinBaru = buatPinAcak6Digit();
+                    const ref = db.collection("data_siswa").doc(s.nis);
+                    batch.update(ref, { pin: pinBaru });
+                    s.pin = pinBaru;
+                    count++;
+                    if (count % 450 === 0) {
+                        await batch.commit();
+                        batch = db.batch();
+                    }
+                }
+                if (count % 450 !== 0) await batch.commit();
+
+                simpanCacheSiswaLokal();
+                segarkanTampilanSiswaLokal();
+                Swal.fire('Berhasil!', `PIN unik 6 digit berhasil dibuat untuk ${count} siswa.`, 'success');
+            } catch (err) {
+                Swal.fire('Error', err.message, 'error');
+            }
+        }
+
+        async function bukaModalCetakKartu() {
+            if (daftarSemuaSiswa.length === 0) {
+                await muatDataSiswa(false);
+            }
+            const setKelas = new Set();
+            daftarSemuaSiswa.forEach(s => { if (s.kelas && s.kelas !== '-') setKelas.add(s.kelas); });
+            const sel = document.getElementById('filterKelasKartu');
+            sel.innerHTML = '<option value="">Semua Kelas</option>';
+            Array.from(setKelas).sort().forEach(k => {
+                sel.innerHTML += `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`;
+            });
+            renderGridKartuPeserta();
+            document.getElementById('areaCetakKartu').classList.remove('hidden');
+        }
+
+        function tutupModalCetakKartu() {
+            document.getElementById('areaCetakKartu').classList.add('hidden');
+        }
+
+        function renderGridKartuPeserta() {
+            const kelasFilter = document.getElementById('filterKelasKartu').value;
+            const list = daftarSemuaSiswa.filter(s => {
+                if (s.status_aktif === false) return false;
+                if (kelasFilter && s.kelas !== kelasFilter) return false;
+                return true;
+            });
+
+            const grid = document.getElementById('gridKartuPeserta');
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-10 text-xs text-gray-400">Tidak ada peserta aktif pada filter ini.</div>`;
+                return;
+            }
+
+            grid.innerHTML = list.map(s => `
+                <div class="border-2 border-dashed border-slate-400 rounded-2xl p-3.5 bg-white break-inside-avoid">
+                    <div class="flex items-center gap-2.5 border-b border-slate-200 pb-2 mb-2.5">
+                        <img src="logosmp.jpg" class="w-8 h-8 rounded-full object-contain border border-gray-200">
+                        <div>
+                            <p class="text-[10px] font-black uppercase text-blue-950 leading-tight">SMP QLP RABBANI BANDUNG</p>
+                            <p class="text-[9px] font-bold text-gray-500 uppercase">Kartu Peserta Smart Assessment</p>
+                        </div>
+                    </div>
+                    <div class="space-y-1 text-[11px]">
+                        <div class="flex justify-between gap-2"><span class="text-gray-500">Nama:</span><span class="font-bold text-gray-900 text-right truncate">${escapeHtml(s.nama)}</span></div>
+                        <div class="flex justify-between gap-2"><span class="text-gray-500">Kelas:</span><span class="font-bold text-gray-800">${escapeHtml(s.kelas || '-')}</span></div>
+                        <div class="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2 text-center">
+                            <div class="bg-slate-50 border border-slate-200 rounded-lg py-1 px-2">
+                                <span class="block text-[9px] font-bold text-gray-400 uppercase">NIS</span>
+                                <span class="font-mono font-black text-xs text-gray-900">${escapeHtml(s.nis)}</span>
+                            </div>
+                            <div class="bg-blue-50 border border-blue-200 rounded-lg py-1 px-2">
+                                <span class="block text-[9px] font-bold text-blue-600 uppercase">PIN Login</span>
+                                <span class="font-mono font-black text-xs text-blue-950 tracking-widest">${escapeHtml(s.pin || '------')}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function toggleBlokirSiswa(nis, akanDiblokir) {
+            const s = daftarSemuaSiswa.find(x => x.nis === nis);
+            if (!s) return;
+
+            if (akanDiblokir) {
+                const { value: alasan, isConfirmed } = await Swal.fire({
+                    title: `Blokir Akses Ujian ${s.nama}?`,
+                    input: 'text',
+                    inputLabel: 'Alasan pemblokiran (akan tampil di layar siswa):',
+                    inputPlaceholder: 'Contoh: Silakan hubungi panitia / bagian administrasi.',
+                    showCancelButton: true,
+                    confirmButtonColor: '#dc2626',
+                    confirmButtonText: '🔒 Blokir Siswa'
+                });
+                if (isConfirmed) {
+                    const alasanTeks = alasan || "Akses ujian Anda sedang ditangguhkan. Hubungi panitia.";
+                    await db.collection("data_siswa").doc(nis).update({
+                        status_aktif: false,
+                        alasan_blokir: alasanTeks
+                    });
+                    s.status_aktif = false;
+                    s.alasan_blokir = alasanTeks;
+                    simpanCacheSiswaLokal();
+                    segarkanTampilanSiswaLokal();
+                }
+            } else {
+                await db.collection("data_siswa").doc(nis).update({
+                    status_aktif: true,
+                    alasan_blokir: ""
+                });
+                s.status_aktif = true;
+                s.alasan_blokir = "";
+                simpanCacheSiswaLokal();
+                segarkanTampilanSiswaLokal();
+                Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `Akses ${s.nama} diaktifkan kembali`, showConfirmButton: false, timer: 1600 });
+            }
+        }
+
+        async function tambahSiswaManual() {
+            const defaultPin = buatPinAcak6Digit();
+            const { value: formValues } = await Swal.fire({
+                title: 'Tambah Siswa Baru',
+                html:
+                    '<input id="swal-nis" class="swal2-input !text-base sm:!text-sm" placeholder="NIS Siswa">' +
+                    `<input id="swal-pin" value="${defaultPin}" maxlength="6" class="swal2-input !text-base sm:!text-sm !font-mono" placeholder="PIN 6 Digit">` +
+                    '<input id="swal-nama" class="swal2-input !text-base sm:!text-sm" placeholder="Nama Lengkap">' +
+                    '<input id="swal-kelas" class="swal2-input !text-base sm:!text-sm" placeholder="Kelas (Contoh: 9 Abu Bakar)">',
+                focusConfirm: false,
+                showCancelButton: true,
+                confirmButtonText: 'Simpan',
+                preConfirm: () => [
+                    document.getElementById('swal-nis').value.trim(),
+                    document.getElementById('swal-pin').value.trim() || buatPinAcak6Digit(),
+                    document.getElementById('swal-nama').value.trim(),
+                    document.getElementById('swal-kelas').value.trim()
+                ]
+            });
+
+            if (formValues && formValues[0] && formValues[2]) {
+                const nisBaru = formValues[0];
+                const dataBaru = {
+                    pin: formValues[1],
+                    nama: formValues[2],
+                    kelas: formValues[3] || "-",
+                    status_aktif: true,
+                    alasan_blokir: ""
+                };
+                await db.collection("data_siswa").doc(nisBaru).set(dataBaru);
+                daftarSemuaSiswa = daftarSemuaSiswa.filter(x => x.nis !== nisBaru);
+                daftarSemuaSiswa.push({ nis: nisBaru, ...dataBaru });
+                simpanCacheSiswaLokal();
+                segarkanTampilanSiswaLokal();
+                Swal.fire({ icon: 'success', title: 'Siswa Ditambahkan', timer: 1200, showConfirmButton: false });
+            }
+        }
+
+        async function editSiswaManual(nis) {
+            const s = daftarSemuaSiswa.find(x => x.nis === nis);
+            if (!s) return;
+            const { value: formValues } = await Swal.fire({
+                title: `Edit Data (${nis})`,
+                html:
+                    `<input id="swal-pin" value="${escapeHtml(s.pin || buatPinAcak6Digit())}" maxlength="6" class="swal2-input !text-base sm:!text-sm !font-mono" placeholder="PIN 6 Digit">` +
+                    `<input id="swal-nama" value="${escapeHtml(s.nama)}" class="swal2-input !text-base sm:!text-sm" placeholder="Nama Lengkap">` +
+                    `<input id="swal-kelas" value="${escapeHtml(s.kelas || '')}" class="swal2-input !text-base sm:!text-sm" placeholder="Kelas">`,
+                focusConfirm: false,
+                showCancelButton: true,
+                confirmButtonText: 'Perbarui',
+                preConfirm: () => [
+                    document.getElementById('swal-pin').value.trim() || buatPinAcak6Digit(),
+                    document.getElementById('swal-nama').value.trim(),
+                    document.getElementById('swal-kelas').value.trim()
+                ]
+            });
+
+            if (formValues && formValues[1]) {
+                await db.collection("data_siswa").doc(nis).update({
+                    pin: formValues[0],
+                    nama: formValues[1],
+                    kelas: formValues[2] || "-"
+                });
+                s.pin = formValues[0];
+                s.nama = formValues[1];
+                s.kelas = formValues[2] || "-";
+                simpanCacheSiswaLokal();
+                segarkanTampilanSiswaLokal();
+                Swal.fire({ icon: 'success', title: 'Data Diperbarui', timer: 1200, showConfirmButton: false });
+            }
+        }
+
+        function hapusSiswaManual(nis, nama) {
+            Swal.fire({ title: `Hapus ${nama}?`, text: `NIS: ${nis}`, icon: 'warning', showCancelButton: true, confirmButtonColor: '#dc2626', confirmButtonText: 'Hapus' }).then(async res => {
+                if (res.isConfirmed) {
+                    await db.collection("data_siswa").doc(nis).delete();
+                    daftarSemuaSiswa = daftarSemuaSiswa.filter(x => x.nis !== nis);
+                    simpanCacheSiswaLokal();
+                    segarkanTampilanSiswaLokal();
+                }
+            });
+        }
+
+        function importCsvSiswa(input) {
+            if (!input.files || !input.files[0]) return;
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                const lines = e.target.result.split(/\r?\n/);
+                let batch = db.batch();
+                let count = 0;
+
+                Swal.fire({ title: 'Mengimpor Data Siswa...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i].trim();
+                    if (!line) continue;
+                    const sep = line.includes(';') ? ';' : ',';
+                    const cols = line.split(sep).map(c => c.replace(/^"|"$/g, '').trim());
+                    
+                    if (i === 0 && cols[0].toUpperCase() === 'NIS') continue;
+                    if (cols.length >= 2 && cols[0] !== "") {
+                        const nisCsv = cols[0];
+                        const existing = daftarSemuaSiswa.find(x => x.nis === nisCsv);
+                        const pinCsv = (cols[3] && cols[3].trim() !== "")
+                            ? cols[3].trim()
+                            : (existing && existing.pin ? existing.pin : buatPinAcak6Digit());
+
+                        const dataCsv = {
+                            nama: cols[1],
+                            kelas: cols[2] || "-",
+                            pin: pinCsv,
+                            status_aktif: true,
+                            alasan_blokir: ""
+                        };
+                        const docRef = db.collection("data_siswa").doc(nisCsv);
+                        batch.set(docRef, dataCsv, { merge: true });
+
+                        daftarSemuaSiswa = daftarSemuaSiswa.filter(x => x.nis !== nisCsv);
+                        daftarSemuaSiswa.push({ nis: nisCsv, ...dataCsv });
+
+                        count++;
+                        if (count % 450 === 0) {
+                            await batch.commit();
+                            batch = db.batch();
+                        }
+                    }
+                }
+                if (count % 450 !== 0) await batch.commit();
+
+                input.value = "";
+                siswaSudahDimuat = true;
+                simpanCacheSiswaLokal();
+                segarkanTampilanSiswaLokal("• (Tersinkron Server)");
+                Swal.fire('Import Selesai!', `Berhasil mengimpor ${count} data siswa beserta PIN uniknya.`, 'success');
+            };
+            reader.readAsText(input.files[0]);
+        }
+
+        function exportCsvSiswa() {
+            if (daftarSemuaSiswa.length === 0) return Swal.fire('Kosong', 'Tidak ada data siswa untuk diunduh.', 'warning');
+            let csv = "NIS,Nama Siswa,Kelas,PIN Login,Status Akses\n";
+            daftarSemuaSiswa.forEach(s => {
+                const st = s.status_aktif === false ? "DIBLOKIR" : "AKTIF";
+                csv += `"${s.nis}","${s.nama}","${s.kelas || ''}","${s.pin || ''}","${st}"\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `Backup_Data_Siswa_PIN_${new Date().toISOString().slice(0,10)}.csv`;
+            link.click();
+        }
+    </script>
+</body>
+</html>
